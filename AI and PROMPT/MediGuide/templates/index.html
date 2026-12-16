@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AB Healthcare — AI-Powered Healthcare Assistance Chatbot</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="safety-banner" role="alert">
+        <span class="safety-badge">AB CLINICAL SAFETY</span>
+        <span id="disclaimerText">
+            AB Healthcare provides general health education only. It does NOT diagnose diseases, prescribe medicines, or recommend personalized dosages.
+        </span>
+        <button id="emergencyQuickBtn" class="emergency-pill-btn" type="button">
+            Emergency Help (108 / 112)
+        </button>
+    </div>
+
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand-card">
+                <div class="brand-logo">AB</div>
+                <div>
+                    <h1>AB Healthcare</h1>
+                    <p id="brandSubtitle">Clinical Assistance Chatbot</p>
+                </div>
+            </div>
+
+            <div class="status-pill" id="engineStatus">
+                <span class="status-dot"></span>
+                <span id="engineStatusText">Checking engine...</span>
+            </div>
+
+            <div class="sidebar-section">
+                <label class="section-label" for="languageSelect" id="langLabel">Language / ಭಾಷೆ / भाषा</label>
+                <select id="languageSelect" class="lang-select">
+                    <option value="en">English (Voice: en-IN)</option>
+                    <option value="kn">ಕನ್ನಡ (Kannada • kn-IN)</option>
+                    <option value="hi">हिन्दी (Hindi • hi-IN)</option>
+                </select>
+            </div>
+
+            <div class="sidebar-section voice-panel">
+                <span class="section-label" data-i18n="voice_title">Voice Assistant (EN / KN / HI)</span>
+                <label class="consent-toggle">
+                    <input type="checkbox" id="autoSpeakToggle" checked>
+                    <span data-i18n="auto_speak">Voice reply ON (say "stop" or "mute" anytime)</span>
+                </label>
+                <div class="voice-btn-row">
+                    <button id="sidebarMicBtn" class="mini-btn" type="button" data-i18n="voice_cmd_btn">🎤 Voice Command</button>
+                    <button id="stopSpeakBtn" class="mini-btn" type="button" data-i18n="stop_speak_btn">🔇 Stop Voice</button>
+                </div>
+                <p class="muted-note voice-hint" id="voiceHintText">
+                    Silent by default. Say "Speak" to read aloud, "Stop" to stop, "Open tablets", "Switch to Kannada/Hindi", or ask anything.
+                </p>
+            </div>
+
+            <nav class="nav-menu" aria-label="AB Healthcare Sections">
+                <button class="nav-btn active" data-tab="chat" type="button">
+                    <span class="nav-icon">💬</span>
+                    <span data-i18n="nav_chat">Chatbot & Home</span>
+                </button>
+                <button class="nav-btn" data-tab="diseases" type="button">
+                    <span class="nav-icon">🧬</span>
+                    <span data-i18n="nav_diseases">Diseases & Solutions</span>
+                </button>
+                <button class="nav-btn" data-tab="symptoms" type="button">
+                    <span class="nav-icon">🩺</span>
+                    <span data-i18n="nav_symptoms">Symptom Guide</span>
+                </button>
+                <button class="nav-btn" data-tab="medicines" type="button">
+                    <span class="nav-icon">💊</span>
+                    <span data-i18n="nav_medicines">Medicine Info</span>
+                </button>
+                <button class="nav-btn" data-tab="reports" type="button">
+                    <span class="nav-icon">📄</span>
+                    <span data-i18n="nav_reports">Report Analyzer</span>
+                </button>
+                <button class="nav-btn" data-tab="services" type="button">
+                    <span class="nav-icon">🏥</span>
+                    <span data-i18n="nav_services">Service Finder</span>
+                </button>
+            </nav>
+
+            <div class="history-panel">
+                <div class="history-header">
+                    <span class="section-label" data-i18n="history_title">Chat History (SQLite)</span>
+                    <button id="newChatBtn" class="mini-btn" type="button" data-i18n="new_chat">+ New</button>
+                </div>
+
+                <label class="consent-toggle">
+                    <input type="checkbox" id="saveHistoryToggle">
+                    <span data-i18n="save_consent">Save history (user consent)</span>
+                </label>
+
+                <div id="historyList" class="history-list">
+                    <p class="muted-note" id="historyEmptyNote">No saved chats yet.</p>
+                </div>
+
+                <button id="clearHistoryBtn" class="danger-outline-btn" type="button" data-i18n="clear_history">
+                    Delete All History
+                </button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div id="emergencyAlertBox" class="emergency-alert hidden" role="alertdialog" aria-live="assertive">
+                <div class="emergency-alert-header">
+                    <div>
+                        <span class="emergency-tag">EMERGENCY GUIDANCE</span>
+                        <h2 id="emergencyTitle">Urgent Medical Emergency Detected</h2>
+                    </div>
+                    <button id="closeEmergencyBtn" class="close-alert-btn" type="button" aria-label="Dismiss">&times;</button>
+                </div>
+                <p id="emergencySummary"></p>
+                <div id="emergencyReasons" class="emergency-reasons"></div>
+                <ul id="emergencyActions" class="emergency-actions"></ul>
+            </div>
+
+            <!-- TAB 1: Chatbot & Home (ChatGPT-Style) -->
+            <section id="tab-chat" class="tab-panel active">
+                <header class="panel-header compact-header">
+                    <div>
+                        <h2 data-i18n="chat_heading">AB Healthcare Chat</h2>
+                        <p class="subtitle" data-i18n="chat_subheading">
+                            Ask naturally about any symptom, health condition, tablet, or lab value.
+                        </p>
+                    </div>
+                    <div class="quick-chips">
+                        <button class="chip-btn dash-card" data-prompt="Head pain" type="button">Head pain</button>
+                        <button class="chip-btn dash-card" data-prompt="I have fever and cold" type="button">Fever &amp; cold</button>
+                        <button class="chip-btn dash-card" data-prompt="What helps acidity and gas?" type="button">Acidity solution</button>
+                        <button class="chip-btn dash-card" data-prompt="Tell me about Paracetamol" type="button">Paracetamol</button>
+                    </div>
+                </header>
+
+                <div class="chat-container">
+                    <div id="chatMessages" class="chat-messages">
+                        <div class="message assistant">
+                            <div class="msg-meta">AB Healthcare</div>
+                            <div class="msg-bubble" id="welcomeBubble">
+                                Hi! I'm <strong>AB Healthcare</strong>. Ask me about any symptom (like <em>head pain, fever, acidity</em>), health condition, or tablet — by typing or tapping 🎤.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="voiceStatusBar" class="voice-status-bar hidden">
+                        <span class="voice-pulse"></span>
+                        <span id="voiceStatusText">Listening continuously... Say "stop" to stop.</span>
+                        <button id="stopListeningBtn" class="mini-danger-btn" type="button">🛑 Stop</button>
+                    </div>
+
+                    <form id="chatForm" class="chat-input-bar">
+                        <button
+                            id="micBtn"
+                            type="button"
+                            class="mic-btn"
+                            title="Speak in English, Kannada, or Hindi"
+                            aria-label="Start voice command"
+                        >
+                            🎤
+                        </button>
+                        <input
+                            id="chatInput"
+                            type="text"
+                            placeholder="Message AB Healthcare (or tap 🎤 to speak in English, ಕನ್ನಡ, or हिन्दी)..."
+                            autocomplete="off"
+                            required
+                        >
+                        <button id="sendBtn" type="submit" class="primary-btn" data-i18n="send_btn">Send</button>
+                    </form>
+                </div>
+                <p class="chat-footer-note" id="chatFooterNote">
+                    AB Healthcare gives general health info only — consult a doctor for diagnosis or prescriptions. Call 108/112 in emergencies.
+                </p>
+            </section>
+
+            <!-- TAB 2: Health Conditions & Solutions Encyclopedia -->
+            <section id="tab-diseases" class="tab-panel">
+                <header class="panel-header">
+                    <div>
+                        <h2 data-i18n="dis_heading">Health Conditions & Care Solutions</h2>
+                        <p class="subtitle" data-i18n="dis_subheading">
+                            Educational guide covering 50+ common conditions, safe home/lifestyle care solutions, medical management, and when to see a doctor.
+                        </p>
+                    </div>
+                    <div class="filter-row">
+                        <select id="diseaseCategoryFilter" class="filter-select">
+                            <option value="all">All Categories</option>
+                        </select>
+                        <input id="diseaseSearch" class="search-input" type="search" placeholder="Search condition or solution (diabetes, dengue, migraine, acidity)...">
+                    </div>
+                </header>
+                <p id="diseaseCountNote" class="muted-note" style="margin-bottom: 12px;"></p>
+                <div id="diseaseGrid" class="cards-grid"></div>
+            </section>
+
+            <!-- TAB 3: Symptom Information -->
+            <section id="tab-symptoms" class="tab-panel">
+                <header class="panel-header">
+                    <div>
+                        <h2 data-i18n="sym_heading">Symptom Information Guide</h2>
+                        <p class="subtitle" data-i18n="sym_subheading">
+                            Educational overview of common symptoms, self-care, and when to see a doctor (non-diagnostic).
+                        </p>
+                    </div>
+                    <input id="symptomSearch" class="search-input" type="search" placeholder="Search symptoms (fever, cough, headache)...">
+                </header>
+                <div id="symptomGrid" class="cards-grid"></div>
+            </section>
+
+            <!-- TAB 4: Medicine Information -->
+            <section id="tab-medicines" class="tab-panel">
+                <header class="panel-header">
+                    <div>
+                        <h2 data-i18n="med_heading">Medicine & Tablet Reference Guide</h2>
+                        <p class="subtitle" data-i18n="med_subheading">
+                            55+ tablets, capsules, inhalers & remedies with trusted uses, precautions, and side effects (WHO / CDSCO / NHP). No dosage recommendations.
+                        </p>
+                    </div>
+                    <div class="filter-row">
+                        <select id="medicineCategoryFilter" class="filter-select">
+                            <option value="all">All Medicine Categories</option>
+                        </select>
+                        <input id="medicineSearch" class="search-input" type="search" placeholder="Search tablet, brand, or use (Dolo, Pantoprazole, Metformin)...">
+                    </div>
+                </header>
+                <div id="suggestedTabletBanner" class="suggested-banner hidden">
+                    <div class="suggested-banner-header">
+                        <div>
+                            <strong id="suggestedBannerTitle">Recommended Tablet References</strong>
+                            <p id="suggestedBannerSummary" class="muted-note"></p>
+                        </div>
+                        <div class="voice-btn-row">
+                            <button id="backToChatBtn" class="mini-btn" type="button">← Back to Chat</button>
+                            <button id="resetTabletsBtn" class="secondary-btn" type="button">Show All 58 Tablets</button>
+                        </div>
+                    </div>
+                </div>
+                <p id="medicineCountNote" class="muted-note" style="margin-bottom: 12px;"></p>
+                <div id="medicineGrid" class="cards-grid"></div>
+            </section>
+
+            <!-- TAB 5: Medical Report Understanding -->
+            <section id="tab-reports" class="tab-panel">
+                <header class="panel-header">
+                    <div>
+                        <h2 data-i18n="rep_heading">Medical Report Analyzer (PyMuPDF)</h2>
+                        <p class="subtitle" data-i18n="rep_subheading">
+                            Upload a PDF lab report or paste lab values for simple, non-diagnostic explanations. Uploaded files are deleted immediately after text extraction.
+                        </p>
+                    </div>
+                </header>
+
+                <div class="report-layout">
+                    <form id="reportForm" class="report-upload-card">
+                        <label class="dropzone" for="reportFileInput">
+                            <input id="reportFileInput" type="file" accept=".pdf">
+                            <span class="dropzone-icon">📄</span>
+                            <strong id="selectedFileName">Select a PDF medical report (.pdf)</strong>
+                            <span class="muted-note">Max 10 MB • Processed privately and deleted immediately</span>
+                        </label>
+
+                        <div class="or-divider"><span>OR PASTE REPORT TEXT</span></div>
+
+                        <textarea
+                            id="reportTextInput"
+                            rows="6"
+                            placeholder="Example: Hemoglobin: 11.2 g/dL, WBC: 7800 /uL, Platelets: 230000 /uL, Fasting Glucose: 108 mg/dL, HbA1c: 6.1%, TSH: 3.1 mIU/L"
+                        ></textarea>
+
+                        <label class="consent-toggle">
+                            <input type="checkbox" id="allowAiReportSummary">
+                            <span>Optional: Allow Gemini AI to summarize extracted report text (if API key configured)</span>
+                        </label>
+
+                        <div class="report-actions">
+                            <button type="button" id="loadSampleReportBtn" class="secondary-btn">Load Sample Lab Values</button>
+                            <button type="submit" id="analyzeReportBtn" class="primary-btn">Explain Report</button>
+                        </div>
+                    </form>
+
+                    <div id="reportResults" class="report-results-card">
+                        <p class="muted-note">Upload a PDF or paste lab values to see plain-language explanations of each detected marker.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 6: Healthcare Service Finder -->
+            <section id="tab-services" class="tab-panel">
+                <header class="panel-header">
+                    <div>
+                        <h2 data-i18n="svc_heading">Healthcare Service Finder</h2>
+                        <p class="subtitle" data-i18n="svc_subheading">
+                            Find the appropriate healthcare facility, specialist department, pharmacy, or helpline for your situation.
+                        </p>
+                    </div>
+                    <div class="filter-row">
+                        <select id="serviceTypeFilter" class="filter-select">
+                            <option value="all">All Service Types</option>
+                            <option value="hospital">Hospital / Emergency</option>
+                            <option value="clinic">Clinics & Specialists</option>
+                            <option value="pharmacy">Pharmacy</option>
+                            <option value="diagnostic">Diagnostic Lab</option>
+                            <option value="mental">Mental Health & Telehealth</option>
+                        </select>
+                        <input id="serviceSearch" class="search-input" type="search" placeholder="Filter by need (fever, skin, heart, blood test)...">
+                    </div>
+                </header>
+                <div id="serviceGrid" class="cards-grid"></div>
+            </section>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
